@@ -5,6 +5,35 @@ This changelog is maintained manually with assistance of
 
 ## 2.0
 
+### 2.1.0 - 2026-12-11
+
+([full changelog](https://github.com/jupyterhub/jupyterhub-idle-culler/compare/2.0.0...2.1.0))
+
+#### API and Breaking Changes
+
+- require Python 3.10, JupyterHub 4 [#120](https://github.com/jupyterhub/jupyterhub-idle-culler/pull/120) ([@minrk](https://github.com/minrk), [@manics](https://github.com/manics))
+
+#### Bugs fixed
+
+- restore flags for `--cull-users`, `--remove-named-servers` [#115](https://github.com/jupyterhub/jupyterhub-idle-culler/pull/115) ([@minrk](https://github.com/minrk), [@manics](https://github.com/manics))
+
+#### Maintenance and upkeep improvements
+
+- fix async start_users cleanup [#107](https://github.com/jupyterhub/jupyterhub-idle-culler/pull/107) ([@minrk](https://github.com/minrk), [@kellyrowland](https://github.com/kellyrowland))
+
+#### Documentation improvements
+
+- add some notes to release instructions [#108](https://github.com/jupyterhub/jupyterhub-idle-culler/pull/108) ([@kellyrowland](https://github.com/kellyrowland), [@minrk](https://github.com/minrk))
+
+#### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterhub/jupyterhub-idle-culler/graphs/contributors?from=2026-06-16&to=2026-12-11&type=c))
+
+@jnywong ([activity](https://github.com/search?q=repo%3Ajupyterhub%2Fjupyterhub-idle-culler+involves%3Ajnywong+updated%3A2026-06-16..2026-12-11&type=Issues)) | @kellyrowland ([activity](https://github.com/search?q=repo%3Ajupyterhub%2Fjupyterhub-idle-culler+involves%3Akellyrowland+updated%3A2026-06-16..2026-12-11&type=Issues)) | @manics ([activity](https://github.com/search?q=repo%3Ajupyterhub%2Fjupyterhub-idle-culler+involves%3Amanics+updated%3A2026-06-16..2026-12-11&type=Issues)) | @minrk ([activity](https://github.com/search?q=repo%3Ajupyterhub%2Fjupyterhub-idle-culler+involves%3Aminrk+updated%3A2026-06-16..2026-12-11&type=Issues))
+
 ### 2.0.0 - 2026-06-16
 
 ([full changelog](https://github.com/jupyterhub/jupyterhub-idle-culler/compare/1.4.0...2.0.0))
