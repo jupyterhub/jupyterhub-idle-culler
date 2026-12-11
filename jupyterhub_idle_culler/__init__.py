@@ -24,7 +24,7 @@ from traitlets.config import Application
 
 from .utils import maybe_future
 
-__version__ = "2.1.0.dev"
+__version__ = "2.1.0"
 
 
 def parse_date(date_string):
