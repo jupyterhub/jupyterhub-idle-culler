@@ -98,10 +98,12 @@ async def cull_idle(
     cull_default_servers=True,
     cull_named_servers=True,
     cull_arbiter=default_cull_arbiter,
+    raise_on_error=False,
 ):
     """Shutdown idle single-user servers
 
     If cull_users, inactive *users* will be deleted as well.
+    If raise_on_error, raise the first per-user error after processing all users.
     """
     defaults = {
         # GET /users may be slow if there are thousands of users and we
@@ -332,7 +334,13 @@ async def cull_idle(
             for server_name, server in servers.items()
         ]
         if server_futures:
-            results = await asyncio.gather(*server_futures)
+            # A one-shot process must wait for sibling requests before exiting.
+            results = await asyncio.gather(
+                *server_futures, return_exceptions=raise_on_error
+            )
+            for result in results:
+                if isinstance(result, BaseException):
+                    raise result
         else:
             results = []
 
@@ -433,14 +441,20 @@ async def cull_idle(
 
     logger.debug(f"Got {n_users} users with ready servers")
 
+    first_error = None
     for name, f in futures:
         try:
             result = await f
-        except Exception:
+        except Exception as error:
             logger.exception(f"Error processing {name}")
+            if raise_on_error and first_error is None:
+                first_error = error
         else:
             if result:
                 logger.debug("Finished culling %s", name)
+
+    if first_error is not None:
+        raise first_error
 
 
 class IdleCuller(Application):
@@ -612,6 +626,12 @@ class IdleCuller(Application):
         config=True,
     )
 
+    run_once = Bool(
+        False,
+        help="Run one culling cycle and exit. Ignore --cull-every.",
+        config=True,
+    )
+
     ssl_enabled = Bool(
         False,
         help=dedent("""
@@ -652,6 +672,7 @@ class IdleCuller(Application):
         "internal-certs-location": "IdleCuller.internal_certs_location",
         "max-age": "IdleCuller.max_age",
         "remove-named-servers": "IdleCuller.remove_named_servers",
+        "run-once": "IdleCuller.run_once",
         "ssl-enabled": "IdleCuller.ssl_enabled",
         "timeout": "IdleCuller.timeout",
         "url": "IdleCuller.url",
@@ -673,6 +694,10 @@ class IdleCuller(Application):
         "remove-named-servers": (
             {"IdleCuller": {"remove_named_servers": True}},
             remove_named_servers.help,
+        ),
+        "run-once": (
+            {"IdleCuller": {"run_once": True}},
+            run_once.help,
         ),
         "ssl-enabled": (
             {"IdleCuller": {"ssl_enabled": True}},
@@ -719,7 +744,12 @@ class IdleCuller(Application):
             cull_default_servers=self.cull_default_servers,
             cull_named_servers=self.cull_named_servers,
             cull_arbiter=cull_arbiter,
+            raise_on_error=self.run_once,
         )
+        if self.run_once:
+            loop.run_sync(cull)
+            return
+
         # schedule first cull immediately
         # because PeriodicCallback doesn't start until the end of the first interval
         loop.add_callback(cull)
