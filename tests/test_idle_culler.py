@@ -1,8 +1,10 @@
+import json
 import sys
 from datetime import timedelta
 from subprocess import check_output
 from unittest import mock
 
+import pytest
 from tornado.log import app_log
 
 from jupyterhub_idle_culler import utcnow
@@ -45,6 +47,48 @@ async def test_cull_idle(cull_idle, start_users, admin_request):
     ):
         await cull_idle(inactive_limit=300, logger=app_log)
     assert await count_active_users(admin_request) == 0
+
+
+@pytest.mark.parametrize(
+    "defaults, named, expected",
+    [
+        (True, False, ["server"]),
+        (False, True, ["servers/lab"]),
+        (False, False, []),
+        (True, True, ["server", "servers/lab"]),
+    ],
+)
+async def test_max_age_respects_server_selection(cull_idle, defaults, named, expected):
+    """Only enabled server types should be stopped when active but over max_age."""
+    now = utcnow()
+    servers = {
+        name: {
+            "name": name,
+            "url": f"/user/alice/{name}",
+            "started": (now - timedelta(hours=2)).isoformat(),
+            "last_activity": now.isoformat(),
+        }
+        for name in ("", "lab")
+    }
+    users = [{"name": "alice", "servers": servers}]
+    stopped = []
+
+    async def fetch(req):
+        if req.method == "DELETE":
+            stopped.append(req.url.split("/users/alice/")[1])
+            return mock.Mock(code=204)
+        return mock.Mock(body=json.dumps(users).encode())
+
+    with mock.patch("jupyterhub_idle_culler.AsyncHTTPClient") as client:
+        client.return_value.fetch = fetch
+        await cull_idle(
+            inactive_limit=300,
+            max_age=3600,
+            logger=app_log,
+            cull_default_servers=defaults,
+            cull_named_servers=named,
+        )
+    assert sorted(stopped) == expected
 
 
 async def test_custom_cull_arbiter(cull_idle, start_users, admin_request):
