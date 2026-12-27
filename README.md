@@ -119,6 +119,15 @@ export JUPYTERHUB_API_TOKEN=api_token_above...
 python3 -m jupyterhub_idle_culler [--timeout=900] [--url=http://localhost:8081/hub/api]
 ```
 
+To stop idle servers from a terminal or a scheduled job, use `--run-once`.
+The culler processes all pages of users and exits, even if no servers are idle.
+It ignores `--cull-every`. If a stop request fails, the culler finishes the
+remaining users and exits with a nonzero status.
+
+```bash
+python3 -m jupyterhub_idle_culler --run-once --timeout=900 --url=http://localhost:8081/hub/api
+```
+
 ## Command line flags
 
 ```
@@ -154,6 +163,8 @@ python3 -m jupyterhub_idle_culler [--timeout=900] [--url=http://localhost:8081/h
                                    them.  This is useful for a BinderHub that
                                    uses authentication and named servers.
                                    (default False)
+  --run-once                       Run one culling cycle and exit. Ignore
+                                   --cull-every. (default False)
   --ssl-enabled                    Whether the Jupyter API endpoint has TLS
                                    enabled. (default False)
   --timeout                        The idle timeout (in seconds). (default 600)
