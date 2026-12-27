@@ -224,23 +224,18 @@ async def cull_idle(
             # for running servers
             inactive = age
 
-        is_default_server = server_name == ""
-        is_named_server = server_name != ""
-
         cull_result = await maybe_future(
             cull_arbiter(
                 inactive=inactive, inactive_limit=inactive_limit, server=server
             )
         )
 
-        should_cull = (
-            inactive is not None
-            and cull_result
-            and (
-                (cull_default_servers and is_default_server)
-                or (cull_named_servers and is_named_server)
-            )
-        )
+        # Server selection applies to both the idle timeout and max_age.
+        cull_enabled = cull_named_servers if server_name else cull_default_servers
+        if not cull_enabled:
+            return False
+
+        should_cull = inactive is not None and cull_result
         if should_cull:
             logger.info(
                 f"Culling server {log_name} (inactive for {format_td(inactive)})"
